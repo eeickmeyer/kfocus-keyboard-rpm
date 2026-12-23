@@ -1,16 +1,13 @@
-%global commit bd27410cee88089699195dac130a8e446817549a
-%global module tuxedo-keyboard
+%global upstream_version 4.25.0-0kfocus1
+%global module tuxedo-drivers
 
 Name:           kfocus-keyboard
-Version:        3.1.4
-Release:        12%{?dist}
+Version:        4.25.0
+Release:        1%{?dist}
 Summary:        DKMS keyboard driver for Kubuntu Focus systems
 License:        GPL-3.0-or-later
-URL:            https://github.com/eeickmeyer/kfocus-keyboard
-Source0:        https://github.com/eeickmeyer/kfocus-keyboard/archive/%{commit}.tar.gz
-Patch0:         linux-7.3-compat.patch
-Patch1:         clevo-kbd-backlight.patch
-Patch2:         clevo-white-backlight.patch
+URL:            https://github.com/kfocus/kfocus-keyboard
+Source0:        %{url}/archive/refs/tags/kfocus-keyboard/%{upstream_version}.tar.gz
 BuildArch:      noarch
 Requires:       dkms >= 2.1.0
 
@@ -19,7 +16,7 @@ Keyboard and keyboard backlight driver sources for TUXEDO and Kubuntu Focus
 notebooks, installed and built for supported kernels through DKMS.
 
 %prep
-%autosetup -p1 -n kfocus-keyboard-%{commit}
+%autosetup -n kfocus-keyboard-kfocus-keyboard-%{upstream_version}
 
 %build
 
@@ -28,17 +25,11 @@ install -d %{buildroot}%{_usrsrc}/%{module}-%{version}
 install -pm 0644 dkms.conf Makefile Kbuild \
     %{buildroot}%{_usrsrc}/%{module}-%{version}/
 cp -a src %{buildroot}%{_usrsrc}/%{module}-%{version}/
-
-install -d %{buildroot}%{_datadir}/kfocus-keyboard
-install -d %{buildroot}%{_sysconfdir}/modprobe.d
-install -pm 0755 src_pkg/dkms_postinst \
-    %{buildroot}%{_datadir}/kfocus-keyboard/postinst
-install -pm 0644 tuxedo_keyboard.conf \
-    %{buildroot}%{_sysconfdir}/modprobe.d/tuxedo_keyboard.conf
+cp -a files/usr/. %{buildroot}%{_prefix}/
 
 %post
-%{_datadir}/kfocus-keyboard/postinst %{module} %{version} \
-    %{_datadir}/kfocus-keyboard
+dkms add -m %{module} -v %{version} --rpm_safe_upgrade
+dkms install -m %{module} -v %{version}
 
 %preun
 if [ "$1" -eq 0 ] && [ -d "/var/lib/dkms/%{module}/%{version}" ]; then
@@ -48,10 +39,14 @@ fi
 %files
 %license LICENSE
 %{_usrsrc}/%{module}-%{version}
-%{_datadir}/kfocus-keyboard
-%config(noreplace) %{_sysconfdir}/modprobe.d/tuxedo_keyboard.conf
+%{_prefix}/lib/modprobe.d/tuxedo-drivers-backlist-upstream-conflicts.conf
+%{_prefix}/lib/udev/hwdb.d/*.hwdb
+%{_prefix}/lib/udev/rules.d/*.rules
 
 %changelog
+* Wed Dec 23 2026 Erich Eickmeyer <erich@ericheickmeyer.com> - 4.25.0-1
+- Package the upstream tarball with its native DKMS and backlight support
+
 * Sat Nov 14 2026 Kubuntu Focus Team <support@kfocus.org> - 3.1.4-12
 - Detect the keyboard backlight type and support fixed-color firmware
 
